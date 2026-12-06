@@ -177,12 +177,10 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold mb-2">Research History</h1>
-        <p className="text-muted-foreground">
-          View, search, and manage all your generated research entries
-        </p>
+    <div className="mx-auto max-w-6xl px-5 py-10 sm:px-10 sm:py-14">
+      <div className="mb-10">
+        <h1 className="font-display text-[clamp(2.5rem,5.5vw,4rem)] font-semibold leading-[0.95] tracking-[-0.045em]">History</h1>
+        <p className="mt-3 text-foreground/60">Every company you’ve researched, with the draft it produced.</p>
       </div>
 
       <HistoryTable

@@ -1,15 +1,15 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { AnimatePresence, motion } from 'framer-motion'
+import { UsageMeter } from '@/components/dashboard/usage-meter'
 import ResearchForm from '@/components/research-form'
 import ProgressIndicator, { ProgressStage } from '@/components/progress-indicator'
 import ResearchResults from '@/components/research-results'
 import { toast } from 'sonner'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { AlertCircle, TrendingUp } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 import Link from 'next/link'
-import { StatsCardSkeleton } from '@/components/skeletons'
 
 interface Research {
   id: string
@@ -35,6 +35,18 @@ interface UsageStats {
 }
 
 export default function ResearchPage() {
+  return (
+    <Suspense>
+      <ResearchView />
+    </Suspense>
+  )
+}
+
+function ResearchView() {
+  const searchParams = useSearchParams()
+  const initialUrl = searchParams.get('url') || ''
+  const autoStarted = useRef(false)
+  const [activeUrl, setActiveUrl] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [currentStage, setCurrentStage] = useState<ProgressStage>('scraping')
   const [research, setResearch] = useState<Research | null>(null)
@@ -46,6 +58,15 @@ export default function ResearchPage() {
   useEffect(() => {
     fetchUsageStats()
   }, [])
+
+  // Coming from the landing page or dashboard with ?url=: start straight away
+  useEffect(() => {
+    if (initialUrl && !autoStarted.current) {
+      autoStarted.current = true
+      handleSubmit(initialUrl)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialUrl])
 
   const fetchUsageStats = async () => {
     setLoadingStats(true)
@@ -71,6 +92,7 @@ export default function ResearchPage() {
   }
 
   const handleSubmit = async (url: string) => {
+    setActiveUrl(url)
     setIsLoading(true)
     setError(null)
     setResearch(null)
@@ -133,6 +155,7 @@ export default function ResearchPage() {
       // Success
       setCurrentStage('complete')
       setResearch(data.research)
+      fetchUsageStats()
       
       // Update usage stats
       if (usageStats) {
@@ -198,102 +221,82 @@ export default function ResearchPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="space-y-6">
-          {/* Header */}
-          <div className="space-y-2">
-            <h1 className="text-3xl font-bold tracking-tight">Generate Research</h1>
-            <p className="text-muted-foreground">
-              Enter a company URL to generate a personalized outreach email in seconds
-            </p>
-          </div>
-
-          {/* Usage Stats Card */}
+    <div className="mx-auto max-w-4xl px-5 py-10 sm:px-10 sm:py-14">
+      <header className="flex flex-wrap items-end justify-between gap-6">
+        <h1 className="max-w-[20ch] font-display text-[clamp(2.5rem,5.5vw,4rem)] font-semibold leading-[0.95] tracking-[-0.045em]">
+          Who are you writing to?
+        </h1>
+        <div className="w-full max-w-[15rem] text-sm" aria-live="polite">
           {loadingStats ? (
-            <StatsCardSkeleton />
-          ) : usageStats && (
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                    <CardTitle className="text-base">Monthly Usage</CardTitle>
-                  </div>
-                  <CardDescription className="text-sm font-medium">
-                    {usageStats.remaining} remaining
-                  </CardDescription>
+            <div className="h-10 animate-pulse rounded-xl bg-foreground/[0.06]" />
+          ) : (
+            usageStats && (
+              <>
+                <div className="mb-2 flex justify-between text-foreground/60">
+                  <span>{usageStats.remaining} left this month</span>
+                  <span className="tabular-nums">
+                    {usageStats.monthlyUsage}/{usageStats.monthlyLimit}
+                  </span>
                 </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">
-                      {usageStats.monthlyUsage} / {usageStats.monthlyLimit} used
-                    </span>
-                    <span className="text-muted-foreground">
-                      {usageStats.usagePercentage}%
-                    </span>
-                  </div>
-                  <div className="w-full bg-secondary rounded-full h-2">
-                    <div
-                      className={`h-2 rounded-full transition-all ${
-                        usageStats.usagePercentage >= 90
-                          ? 'bg-destructive'
-                          : usageStats.usagePercentage >= 70
-                          ? 'bg-yellow-500'
-                          : 'bg-primary'
-                      }`}
-                      style={{ width: `${Math.min(usageStats.usagePercentage, 100)}%` }}
-                    />
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Resets on {new Date(usageStats.resetDate).toLocaleDateString()}
-                  </p>
-                  {usageStats.remaining === 0 && (
-                    <div className="pt-2">
-                      <Button asChild size="sm" className="w-full">
-                        <Link href="/settings">Upgrade Plan</Link>
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Research Form */}
-          <ResearchForm onSubmit={handleSubmit} isLoading={isLoading} />
-
-          {/* Error Message */}
-          {error && (
-            <Card className="border-destructive">
-              <CardHeader className="pb-3">
-                <div className="flex items-center gap-2">
-                  <AlertCircle className="h-5 w-5 text-destructive" />
-                  <CardTitle className="text-base">Error</CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">{error}</p>
-                {error.includes('Rate limit exceeded') && (
-                  <div className="mt-4">
-                    <Button asChild size="sm">
-                      <Link href="/settings">Upgrade Plan</Link>
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Progress Indicator */}
-          {isLoading && <ProgressIndicator currentStage={currentStage} />}
-
-          {/* Research Results */}
-          {research && !isLoading && (
-            <ResearchResults research={research} onUpdate={handleUpdateResearch} />
+                <UsageMeter used={usageStats.monthlyUsage} limit={usageStats.monthlyLimit} />
+              </>
+            )
           )}
         </div>
+      </header>
+
+      <div className="mt-10">
+        <ResearchForm onSubmit={handleSubmit} isLoading={isLoading} initialUrl={initialUrl} />
       </div>
+
+      <AnimatePresence mode="wait">
+        {error && !isLoading && (
+          <motion.div
+            key="error"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="mt-8 flex gap-3 rounded-2xl border border-destructive/40 bg-destructive/5 p-5"
+            role="alert"
+          >
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
+            <div>
+              <p className="font-medium">That research didn’t finish</p>
+              <p className="mt-1 text-sm text-foreground/70">{error}</p>
+              {error.includes('limit exceeded') && (
+                <Link href="/settings" className="mt-3 inline-block text-sm font-medium text-accent hover:underline">
+                  See plans
+                </Link>
+              )}
+            </div>
+          </motion.div>
+        )}
+
+        {isLoading && (
+          <motion.div
+            key="progress"
+            className="mt-8"
+            initial={{ opacity: 0, y: 20, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <ProgressIndicator currentStage={currentStage} url={activeUrl} />
+          </motion.div>
+        )}
+
+        {research && !isLoading && (
+          <motion.div
+            key={research.id}
+            className="mt-8"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <ResearchResults research={research} onUpdate={handleUpdateResearch} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }

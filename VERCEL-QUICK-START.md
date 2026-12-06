@@ -29,20 +29,12 @@ Go to your project → Settings → Environment Variables and add:
 **Critical Variables** (app won't work without these):
 ```
 DATABASE_URL=<from-vercel-postgres>
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=<from-clerk>
-CLERK_SECRET_KEY=<from-clerk>
 GEMINI_API_KEY=<from-google>
 TAVILY_API_KEY=<from-tavily>
 JINA_API_KEY=<from-jina>
 ```
 
-**Clerk URLs** (copy these exactly):
-```
-NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
-NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
-NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/dashboard
-NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/dashboard
-```
+Sign-in is a built-in mock, so there are no auth keys to add. It accepts any email and its session cookie isn't signed: replace it with a real provider before you put real users or data behind a public URL.
 
 ### 4. Set Up Database
 
@@ -58,22 +50,17 @@ vercel env pull .env.local
 
 # Set up database
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
 ```
 
 ### 5. Redeploy
 
 Go to Vercel Dashboard → Deployments → Click "Redeploy"
 
-### 6. Update Clerk
-
-Go to [Clerk Dashboard](https://dashboard.clerk.com) → Your App → Paths:
-- Update all URLs to use your Vercel domain: `https://your-app.vercel.app`
-
-### 7. Test Your App
+### 6. Test Your App
 
 Visit `https://your-app.vercel.app` and:
-- ✅ Sign up with a new account
+- ✅ Sign up with any email (or use the demo account)
 - ✅ Create a research
 - ✅ View dashboard
 
@@ -81,7 +68,6 @@ Visit `https://your-app.vercel.app` and:
 
 | Service | URL | Free Tier |
 |---------|-----|-----------|
-| Clerk | [dashboard.clerk.com](https://dashboard.clerk.com) | ✅ Yes |
 | Vercel Postgres | [vercel.com/storage](https://vercel.com/storage) | ✅ Yes |
 | Google Gemini | [makersuite.google.com](https://makersuite.google.com/app/apikey) | ✅ Yes |
 | Tavily | [tavily.com](https://tavily.com) | ✅ Limited |
@@ -99,13 +85,13 @@ Visit `https://your-app.vercel.app` and:
 ### Database Connection Error
 ```bash
 # Verify DATABASE_URL is set
-# Run: npx prisma db push
+# Run: npx prisma migrate deploy
 ```
 
 ### Authentication Not Working
 ```bash
-# Check all CLERK_* variables are set
-# Update Clerk redirect URLs to match your domain
+# Check the browser accepts the sentinent_session cookie
+# Check /api/auth/sign-in returns 200 in the function logs
 ```
 
 ### API Errors

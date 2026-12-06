@@ -17,21 +17,24 @@ The Agentic Outreach Researcher is an AI-powered application that transforms com
 - **History**: The collection of all past research entries for a user
 - **Subscription**: A user's plan tier and usage tracking information
 - **Rate_Limiter**: The component that enforces usage limits based on subscription tier
-- **Authentication_Provider**: Clerk service managing user authentication
+- **Authentication_Provider**: The built-in mock sign-in (`lib/auth.ts`, `lib/mock-session.ts`) that identifies users by email and stores the session in a cookie. It is for local use and demos only and must be replaced by a real provider before production use
 
 ## Requirements
 
 ### Requirement 1: User Authentication
 
-**User Story:** As a user, I want to securely sign in to the application, so that I can access my personalized research history and settings.
+**User Story:** As a user, I want to sign in to the application, so that I can access my personalized research history and settings.
 
 #### Acceptance Criteria
 
-1. WHEN a user visits the landing page, THE System SHALL display sign-in options for email, Google, and GitHub
-2. WHEN a user successfully authenticates, THE Authentication_Provider SHALL create or retrieve the user account
+1. WHEN a user visits the landing page, THE System SHALL display links to sign in and to create an account
+2. WHEN a user submits a well-formed email address on the sign-in or sign-up page, THE Authentication_Provider SHALL start a session and THE System SHALL create or retrieve the user account for that email
 3. WHEN authentication completes, THE System SHALL redirect the user to the Dashboard
 4. WHEN a user signs out, THE System SHALL clear the session and redirect to the landing page
-5. WHEN an unauthenticated user attempts to access protected routes, THE System SHALL redirect them to the sign-in page
+5. WHEN an unauthenticated user attempts to access protected routes, THE System SHALL redirect them to the sign-in page and return them to the requested route after sign-in
+6. WHEN a user chooses the demo account, THE System SHALL sign them in as the shared demo user without asking for an email
+7. IF the submitted email address is malformed, THEN THE System SHALL show an error and SHALL NOT start a session
+8. WHEN a signed-in user visits the sign-in or sign-up page, THE System SHALL redirect them to the Dashboard
 
 ### Requirement 2: Company Research Generation
 

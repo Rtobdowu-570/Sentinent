@@ -4,15 +4,30 @@
 
 import { GET } from '../route'
 import { prisma } from '@/lib/prisma'
-import { auth } from '@clerk/nextjs/server'
+import { getAuthUser } from '@/lib/auth'
 
 // Mock dependencies
-jest.mock('@clerk/nextjs/server', () => ({
-  auth: jest.fn(),
-}))
+jest.mock('@/lib/auth', () => {
+  const { NextResponse } = jest.requireActual('next/server')
+  const getAuthUser = jest.fn()
+  return {
+    getAuthUser,
+    ensureDbUser: jest.fn(),
+    withAuth: (handler: any) => async (request: Request) => {
+      const authUser = await getAuthUser()
+      if (!authUser) {
+        return NextResponse.json({ success: false, error: 'Unauthorized. Please sign in.' }, { status: 401 })
+      }
+      return handler(authUser.userId, request)
+    },
+  }
+})
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
+    user: {
+      findUnique: jest.fn(),
+    },
     research: {
       count: jest.fn(),
       findMany: jest.fn(),
@@ -36,7 +51,8 @@ describe('GET /api/users/stats', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    ;(auth as unknown as jest.Mock).mockResolvedValue({ userId: mockUserId })
+    ;(getAuthUser as unknown as jest.Mock).mockResolvedValue({ userId: mockUserId, user: { id: mockUserId } })
+    ;(prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: mockUserId })
   })
 
   it('should return user statistics with all required fields', async () => {
@@ -172,7 +188,7 @@ describe('GET /api/users/stats', () => {
   })
 
   it('should return 401 if user is not authenticated', async () => {
-    ;(auth as unknown as jest.Mock).mockResolvedValue({ userId: null })
+    ;(getAuthUser as unknown as jest.Mock).mockResolvedValue(null)
 
     const mockRequest = createMockRequest()
     const response = await GET(mockRequest as any)

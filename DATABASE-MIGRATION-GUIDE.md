@@ -77,11 +77,11 @@ Option B - Keep local database, use cloud only in production:
 # Generate Prisma client
 npx prisma generate
 
-# Push schema to cloud database
-npx prisma db push
-
-# Or use migrations (recommended for production)
+# Apply migrations to the cloud database
 npx prisma migrate deploy
+
+# If this database was created earlier with db push, run this once first:
+# npx prisma migrate resolve --applied 0_init
 ```
 
 ### Step 6: Migrate Existing Data (Optional)
@@ -165,7 +165,7 @@ DATABASE_URL="postgresql://postgres:[PASSWORD]@db.xxx.supabase.co:5432/postgres"
 
 ```bash
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
 ```
 
 ### Step 5: Update Vercel
@@ -204,7 +204,7 @@ DATABASE_URL="postgresql://user:password@ep-xxx.region.aws.neon.tech/dbname?sslm
 
 ```bash
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
 ```
 
 ---
@@ -236,7 +236,7 @@ DATABASE_URL="postgresql://postgres:password@containers-us-west-xxx.railway.app:
 
 ```bash
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
 ```
 
 ---
@@ -266,7 +266,7 @@ datasource db {
 
 ```bash
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
 ```
 
 ---
@@ -290,7 +290,7 @@ npx prisma db push
 - [ ] Get connection string
 - [ ] Update `.env` or `.env.local`
 - [ ] Run `npx prisma generate`
-- [ ] Run `npx prisma db push`
+- [ ] Run `npx prisma migrate deploy`
 - [ ] Test connection with `npx prisma studio`
 - [ ] Update Vercel environment variables
 - [ ] Deploy and test
@@ -326,12 +326,12 @@ DATABASE_URL="postgresql://...?sslmode=disable"
 
 ### Migration Fails
 
-**Issue**: `prisma db push` fails
+**Issue**: `prisma migrate deploy` fails
 
 **Solutions**:
 ```bash
 # Use direct connection (not pooled)
-DATABASE_URL="<non-pooled-url>" npx prisma db push
+DATABASE_URL="<non-pooled-url>" npx prisma migrate deploy
 
 # Or use migrations
 npx prisma migrate dev --name init

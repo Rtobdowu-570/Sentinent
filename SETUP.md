@@ -23,7 +23,9 @@ pnpm install
 
 ## Step 2: Set Up External Services
 
-You'll need to create accounts and get API keys for the following services:
+Sign-in uses a built-in mock (any email works), so there's no auth provider to set up. You can also run the app with no services at all: without `DATABASE_URL` it uses an in-memory store with sample data, and without `GEMINI_API_KEY` it writes emails from a template.
+
+For the full experience, create accounts and get API keys for the following services:
 
 ### Required Services
 
@@ -32,32 +34,26 @@ You'll need to create accounts and get API keys for the following services:
    - Create a new Postgres database
    - Copy the connection string
 
-2. **Clerk** (Authentication)
-   - Sign up at [clerk.com](https://clerk.com)
-   - Create a new application
-   - Enable Email, Google, and GitHub authentication
-   - Copy the publishable key and secret key
-
-3. **Google Gemini API** (AI Email Generation)
+2. **Google Gemini API** (AI Email Generation)
    - Visit [makersuite.google.com](https://makersuite.google.com/app/apikey)
    - Create an API key
 
-4. **Upstash Redis** (Rate Limiting)
+3. **Upstash Redis** (Rate Limiting)
    - Sign up at [upstash.com](https://upstash.com)
    - Create a new Redis database
    - Copy the REST URL and token
 
 ### Optional Services (Recommended)
 
-5. **Tavily API** (News Search)
+4. **Tavily API** (News Search)
    - Sign up at [tavily.com](https://tavily.com)
    - Get your API key
 
-6. **Perplexity API** (Alternative News Search)
+5. **Perplexity API** (Alternative News Search)
    - Sign up at [perplexity.ai](https://www.perplexity.ai)
    - Get your API key
 
-7. **Jina AI Reader** (Web Scraping Fallback)
+6. **Jina AI Reader** (Web Scraping Fallback)
    - Sign up at [jina.ai](https://jina.ai)
    - Get your API key
 
@@ -76,10 +72,6 @@ Update the following variables in `.env`:
 ```env
 # Database
 DATABASE_URL="your-vercel-postgres-connection-string"
-
-# Clerk Authentication
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_..."
-CLERK_SECRET_KEY="sk_test_..."
 
 # Gemini API
 GEMINI_API_KEY="your-gemini-api-key"
@@ -102,12 +94,21 @@ JINA_API_KEY="your-jina-key"
 # Generate Prisma client
 pnpm db:generate
 
-# Push schema to database (for development)
-pnpm db:push
-
-# Or run migrations (for production)
-pnpm db:migrate
+# Apply migrations
+pnpm db:deploy
 ```
+
+### Databases created with `db push`
+
+The schema is now managed by migrations in `prisma/migrations`. If your database was created earlier with `prisma db push`, mark the baseline as applied once, then deploy:
+
+```bash
+npx prisma migrate resolve --applied 0_init
+npx prisma migrate deploy
+```
+
+`migrate deploy` renames `User.clerkId` to `User.authId` and keeps existing rows. Do not use `db push` for this change: it drops the old column and creates an empty one.
+
 
 ## Step 5: Install Playwright Browsers
 
@@ -152,15 +153,15 @@ If you're having trouble connecting to the database:
 
 1. Verify your `DATABASE_URL` is correct
 2. Ensure your IP is whitelisted in Vercel Postgres settings
-3. Try using `prisma db push` instead of migrations for development
+3. Run `npx prisma migrate status` to see which migrations are applied
 
-### Clerk Authentication Issues
+### Sign-in Issues
 
-If authentication isn't working:
+If you keep getting sent back to the sign-in page:
 
-1. Verify your Clerk keys are correct
-2. Check that the redirect URLs match in Clerk dashboard
-3. Ensure middleware.ts is properly configured
+1. Make sure your browser accepts cookies for localhost: the session lives in the `sentinent_session` cookie
+2. Clear that cookie and sign in again
+3. Check that `proxy.ts` lists the routes you expect to be protected
 
 ### Build Errors
 
@@ -216,7 +217,8 @@ pnpm start            # Start production server
 
 # Database
 pnpm db:generate      # Generate Prisma client
-pnpm db:push          # Push schema to database
+pnpm db:deploy        # Apply migrations
+pnpm db:push          # Push schema without migrations (scratch DBs only)
 pnpm db:migrate       # Run migrations
 pnpm db:studio        # Open Prisma Studio
 

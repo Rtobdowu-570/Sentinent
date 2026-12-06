@@ -1,11 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { withAuth } from '@/lib/auth'
-import { prisma } from '@/lib/prisma'
+import { auth, ensureDbUser, withAuth } from '@/lib/auth'
+import { prisma, isMockDb } from '@/lib/prisma'
+import type { ScrapedData } from '@/lib/types'
 import { ScrapingService } from '@/lib/services/scraping.service'
 import { AnalysisService } from '@/lib/services/analysis.service'
 import { EmailGenerationService } from '@/lib/services/email-generation.service'
 import { rateLimitService } from '@/lib/services/rate-limit.service'
 import { Prisma } from '@prisma/client'
+
+function fallbackScrapedData(url: string): ScrapedData {
+  let host = url
+  try {
+    host = new URL(url).hostname.replace(/^www\./, '')
+  } catch {}
+  const base = host.split('.')[0] || host
+  const companyName = base.charAt(0).toUpperCase() + base.slice(1)
+  return {
+    companyName,
+    description: `${companyName} (${host}). The site could not be read, so this draft is based on the domain only.`,
+    rawHtml: '',
+    metadata: { fallback: true },
+  }
+}
 
 /**
  * POST /api/researches
@@ -13,7 +29,7 @@ import { Prisma } from '@prisma/client'
  * 
  * Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.7, 8.6
  */
-export const POST = withAuth(async (clerkUserId: string, request: Request) => {
+export const POST = withAuth(async (authUserId: string, request: Request) => {
   try {
     const body = await request.json()
     const { companyUrl } = body
@@ -27,7 +43,7 @@ export const POST = withAuth(async (clerkUserId: string, request: Request) => {
     }
 
     // Check rate limits (this also ensures user exists in database)
-    const rateLimitResult = await rateLimitService.checkLimit(clerkUserId)
+    const rateLimitResult = await rateLimitService.checkLimit(authUserId)
     if (!rateLimitResult.allowed) {
       return NextResponse.json(
         {
@@ -48,11 +64,14 @@ export const POST = withAuth(async (clerkUserId: string, request: Request) => {
     const emailService = new EmailGenerationService()
 
     // Step 1: Scrape company website
-    let scrapedData
+    let scrapedData: ScrapedData
     try {
       scrapedData = await scrapingService.scrapeUrl(companyUrl)
     } catch (error) {
-      return NextResponse.json(
+      // In demo mode (no database configured) keep going with what the URL tells us
+      if (isMockDb) {
+        scrapedData = fallbackScrapedData(companyUrl)
+      } else return NextResponse.json(
         {
           success: false,
           error: 'Failed to scrape company website',
@@ -96,9 +115,9 @@ export const POST = withAuth(async (clerkUserId: string, request: Request) => {
       )
     }
 
-    // Step 6: Get Prisma user ID from Clerk user ID
+    // Step 6: Get database user ID from the auth user ID
     const user = await prisma.user.findUnique({
-      where: { clerkId: clerkUserId },
+      where: { authId: authUserId },
       select: { id: true },
     })
 
@@ -177,18 +196,19 @@ export const POST = withAuth(async (clerkUserId: string, request: Request) => {
 export async function GET(request: NextRequest) {
   try {
     // Get authenticated user
-    const { userId: clerkUserId } = await import('@clerk/nextjs/server').then(m => m.auth())
+    const { userId: authUserId, user: sessionUser } = await auth()
+    if (sessionUser) await ensureDbUser(sessionUser)
     
-    if (!clerkUserId) {
+    if (!authUserId) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized. Please sign in.' },
         { status: 401 }
       )
     }
 
-    // Get Prisma user ID from Clerk user ID
+    // Get database user ID from the auth user ID
     const user = await prisma.user.findUnique({
-      where: { clerkId: clerkUserId },
+      where: { authId: authUserId },
       select: { id: true },
     })
 

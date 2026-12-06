@@ -31,12 +31,12 @@ export class RateLimitService {
    * Check if user has remaining quota for the current month
    * Creates user and subscription record if they don't exist
    * 
-   * @param clerkUserId - The Clerk user's ID
+   * @param authUserId - The auth user's ID
    * @returns RateLimitResult with allowed status and usage info
    */
-  async checkLimit(clerkUserId: string): Promise<RateLimitResult> {
+  async checkLimit(authUserId: string): Promise<RateLimitResult> {
     // Ensure user exists in database first
-    const user = await this.ensureUserExists(clerkUserId)
+    const user = await this.ensureUserExists(authUserId)
     
     // Get or create subscription
     let subscription = await prisma.subscription.findUnique({
@@ -69,51 +69,32 @@ export class RateLimitService {
   /**
    * Ensure user exists in database, create if doesn't exist
    * 
-   * @param clerkUserId - The Clerk user's ID
+   * @param authUserId - The auth user's ID
    * @returns User record
    */
-  private async ensureUserExists(clerkUserId: string) {
-    const { clerkClient } = await import('@clerk/nextjs/server')
-    
-    // Try to find user by clerkId
-    let user = await prisma.user.findUnique({
-      where: { clerkId: clerkUserId },
-    })
+  private async ensureUserExists(authUserId: string) {
+    const existing = await prisma.user.findUnique({ where: { authId: authUserId } })
+    if (existing) return existing
 
-    if (!user) {
-      // Get user info from Clerk
-      const clerk = await clerkClient()
-      const clerkUser = await clerk.users.getUser(clerkUserId)
-      
-      // Create user using upsert to handle race conditions
-      user = await prisma.user.upsert({
-        where: { clerkId: clerkUserId },
-        update: {},
-        create: {
-          clerkId: clerkUserId,
-          email: clerkUser.emailAddresses[0]?.emailAddress || '',
-          name: clerkUser.firstName && clerkUser.lastName 
-            ? `${clerkUser.firstName} ${clerkUser.lastName}`
-            : clerkUser.username || null,
-          imageUrl: clerkUser.imageUrl || null,
-        },
-      })
+    const { currentUser, ensureDbUser } = await import('@/lib/auth')
+    const sessionUser = await currentUser()
+    if (!sessionUser || sessionUser.id !== authUserId) {
+      throw new Error('User not found')
     }
-
-    return user
+    return ensureDbUser(sessionUser)
   }
 
   /**
    * Increment user's monthly usage counter
    * Should be called after successful research creation
    * 
-   * @param clerkUserId - The Clerk user's ID
+   * @param authUserId - The auth user's ID
    * @throws Error if subscription not found
    */
-  async incrementUsage(clerkUserId: string): Promise<void> {
+  async incrementUsage(authUserId: string): Promise<void> {
     // Get the Prisma user ID
     const user = await prisma.user.findUnique({
-      where: { clerkId: clerkUserId },
+      where: { authId: authUserId },
       select: { id: true },
     })
 

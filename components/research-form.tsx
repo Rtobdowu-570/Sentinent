@@ -1,98 +1,114 @@
 'use client'
 
 import { useState, memo } from 'react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Loader2 } from 'lucide-react'
+import { ArrowRight, Loader2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 interface ResearchFormProps {
   onSubmit: (url: string) => Promise<void>
   isLoading: boolean
+  initialUrl?: string
 }
 
-const ResearchForm = memo(function ResearchForm({ onSubmit, isLoading }: ResearchFormProps) {
-  const [url, setUrl] = useState('')
-  const [error, setError] = useState('')
-
-  const validateUrl = (input: string): boolean => {
-    try {
-      const urlObj = new URL(input)
-      return urlObj.protocol === 'http:' || urlObj.protocol === 'https:'
-    } catch {
-      return false
-    }
+function normalise(input: string): string | null {
+  const v = input.trim()
+  if (!v) return null
+  const withProto = /^https?:\/\//i.test(v) ? v : `https://${v}`
+  try {
+    const u = new URL(withProto)
+    return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname.includes('.') ? u.toString() : null
+  } catch {
+    return null
   }
+}
+
+const EXAMPLES = ['linear.app', 'vercel.com', 'figma.com']
+
+const ResearchForm = memo(function ResearchForm({ onSubmit, isLoading, initialUrl = '' }: ResearchFormProps) {
+  const [url, setUrl] = useState(initialUrl)
+  const [error, setError] = useState('')
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-
     if (!url.trim()) {
-      setError('Please enter a company URL')
+      setError('Enter a company website to research.')
       return
     }
-
-    if (!validateUrl(url)) {
-      setError('Please enter a valid URL (e.g., https://example.com)')
+    const normalised = normalise(url)
+    if (!normalised) {
+      setError('That doesn’t look like a website. Try something like acme.com.')
       return
     }
-
-    await onSubmit(url)
+    await onSubmit(normalised)
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Generate Outreach Email</CardTitle>
-        <CardDescription>
-          Enter a company URL to generate a personalized outreach email in seconds
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4" aria-label="Research generation form">
-          <div className="space-y-2">
-            <label htmlFor="company-url" className="sr-only">
-              Company URL
-            </label>
-            <Input
-              id="company-url"
-              type="text"
-              placeholder="https://example.com"
-              value={url}
-              onChange={(e) => {
-                setUrl(e.target.value)
-                setError('')
-              }}
+    <form onSubmit={handleSubmit} noValidate aria-label="Research a company">
+      <label htmlFor="company-url" className="mb-2 block text-sm font-medium">
+        Company website
+      </label>
+      <div
+        className={cn(
+          'flex items-center gap-1 rounded-full border bg-card p-1.5 pl-5 transition-[border-color,box-shadow] focus-within:shadow-[0_0_0_4px_hsl(var(--accent)/0.15)]',
+          error ? 'border-destructive' : 'border-foreground/15 focus-within:border-accent'
+        )}
+      >
+        <input
+          id="company-url"
+          inputMode="url"
+          autoComplete="url"
+          placeholder="acme.com"
+          value={url}
+          onChange={(e) => {
+            setUrl(e.target.value)
+            setError('')
+          }}
+          disabled={isLoading}
+          aria-invalid={!!error}
+          aria-describedby={error ? 'url-error' : undefined}
+          className="min-w-0 flex-1 bg-transparent py-2.5 text-lg outline-none placeholder:text-foreground/35 disabled:opacity-60"
+        />
+        <button
+          type="submit"
+          disabled={isLoading}
+          aria-busy={isLoading}
+          className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-medium text-accent-foreground transition-transform active:scale-95 disabled:opacity-70"
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              Researching
+            </>
+          ) : (
+            <>
+              Research
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </>
+          )}
+        </button>
+      </div>
+      {error ? (
+        <p id="url-error" className="mt-2 pl-5 text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : (
+        <p className="mt-3 flex flex-wrap items-center gap-2 pl-5 text-sm text-foreground/55">
+          Try
+          {EXAMPLES.map((ex) => (
+            <button
+              key={ex}
+              type="button"
               disabled={isLoading}
-              className={error ? 'border-destructive' : ''}
-              aria-invalid={!!error}
-              aria-describedby={error ? 'url-error' : undefined}
-            />
-            {error && (
-              <p id="url-error" className="text-sm text-destructive" role="alert">
-                {error}
-              </p>
-            )}
-          </div>
-          <Button 
-            type="submit" 
-            disabled={isLoading}
-            className="w-full"
-            aria-busy={isLoading}
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                Generating...
-              </>
-            ) : (
-              'Generate Email'
-            )}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+              onClick={() => setUrl(ex)}
+              className="rounded-full border border-foreground/15 px-2.5 py-0.5 transition-colors hover:bg-foreground hover:text-background"
+            >
+              {ex}
+            </button>
+          ))}
+        </p>
+      )}
+    </form>
   )
 })
 

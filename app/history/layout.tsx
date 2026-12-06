@@ -1,22 +1,5 @@
-import { auth } from '@clerk/nextjs/server'
-import { redirect } from 'next/navigation'
-import DashboardNav from '@/components/dashboard-nav'
+import { AppShell } from '@/components/app-shell'
 
-export default async function HistoryLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
-  const { userId } = await auth()
-  
-  if (!userId) {
-    redirect('/sign-in')
-  }
-
-  return (
-    <div className="min-h-screen bg-background">
-      <DashboardNav />
-      {children}
-    </div>
-  )
+export default function HistoryLayout({ children }: { children: React.ReactNode }) {
+  return <AppShell>{children}</AppShell>
 }

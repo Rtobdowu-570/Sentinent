@@ -1,150 +1,156 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
-import { Menu, X, Moon, Sun } from 'lucide-react'
-import { useState } from 'react'
-import { SignInButton, SignUpButton, UserButton, useUser } from '@clerk/nextjs'
 import Link from 'next/link'
-import { useTheme } from 'next-themes'
+import { useState } from 'react'
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion'
+import { Menu, X } from 'lucide-react'
+import { Brand } from '@/components/brand'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { UserMenu } from '@/components/user-menu'
+import { useAuth } from '@/components/auth-provider'
+import { cn } from '@/lib/utils'
+
+const links = [
+  { href: '#demo', label: 'Demo' },
+  { href: '#sources', label: 'What it reads' },
+  { href: '#how', label: 'How it works' },
+  { href: '#pricing', label: 'Pricing' },
+]
 
 export default function Navigation() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const { isSignedIn } = useUser()
-  const { theme, setTheme } = useTheme()
+  const { isSignedIn } = useAuth()
+  const { scrollY } = useScroll()
+  const [hidden, setHidden] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const [open, setOpen] = useState(false)
+
+  useMotionValueEvent(scrollY, 'change', (y) => {
+    const prev = scrollY.getPrevious() ?? 0
+    setScrolled(y > 24)
+    setHidden(y > 400 && y > prev && !open)
+  })
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-border/50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80" aria-label="Main navigation">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-white font-bold" aria-hidden="true">
-              AR
-            </div>
-            <span className="hidden sm:inline font-bold text-lg">Agentic Outreach</span>
-          </div>
+    <motion.header
+      className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-6 sm:pt-4"
+      animate={{ y: hidden ? -96 : 0 }}
+      transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+    >
+      <nav
+        aria-label="Main"
+        className={cn(
+          'mx-auto flex h-14 max-w-6xl items-center justify-between rounded-full pl-4 pr-2 transition-[background-color,box-shadow,border-color] duration-500',
+          scrolled
+            ? 'border border-foreground/10 bg-background/75 shadow-[0_10px_40px_-20px_hsl(var(--foreground)/0.35)] backdrop-blur-xl'
+            : 'border border-transparent'
+        )}
+      >
+        <Brand />
 
-          {/* Desktop Menu */}
-          <div className="hidden md:flex items-center gap-8" role="navigation" aria-label="Primary navigation">
-            <a href="#features" className="text-sm font-medium text-foreground/70 hover:text-foreground transition-colors">
-              Features
-            </a>
-            <a href="#how-it-works" className="text-sm font-medium text-foreground/70 hover:text-foreground transition-colors">
-              How It Works
-            </a>
-            <a href="#pricing" className="text-sm font-medium text-foreground/70 hover:text-foreground transition-colors">
-              Pricing
-            </a>
-          </div>
+        <ul className="hidden items-center gap-1 md:flex">
+          {links.map((l) => (
+            <li key={l.href}>
+              <a
+                href={l.href}
+                className="group relative rounded-full px-3.5 py-2 text-sm text-foreground/70 transition-colors hover:text-foreground"
+              >
+                {l.label}
+                <span className="absolute inset-x-3.5 bottom-1.5 h-[2px] origin-left scale-x-0 rounded-full bg-accent transition-transform duration-300 group-hover:scale-x-100" />
+              </a>
+            </li>
+          ))}
+        </ul>
 
-          <div className="hidden md:flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className="w-9 px-0"
-              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-            >
-              <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-              <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-              <span className="sr-only">Toggle theme</span>
-            </Button>
-            {isSignedIn ? (
-              <>
-                <Link href="/dashboard">
-                  <Button variant="ghost" size="sm">Dashboard</Button>
-                </Link>
-                <UserButton 
-                  appearance={{
-                    elements: {
-                      avatarBox: "w-8 h-8"
-                    }
-                  }}
-                />
-              </>
-            ) : (
-              <>
-                <SignInButton mode="modal">
-                  <Button variant="ghost" size="sm">Sign In</Button>
-                </SignInButton>
-                <SignUpButton mode="modal">
-                  <Button size="sm" className="bg-accent hover:bg-accent/90 text-white">Get Started</Button>
-                </SignUpButton>
-              </>
-            )}
-          </div>
-
-          {/* Mobile Menu Button */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 hover:bg-secondary rounded-lg"
-            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-menu"
-          >
-            {mobileMenuOpen ? (
-              <X className="w-5 h-5" aria-hidden="true" />
-            ) : (
-              <Menu className="w-5 h-5" aria-hidden="true" />
-            )}
-          </button>
+        <div className="hidden items-center gap-1.5 md:flex">
+          <ThemeSwitch />
+          {isSignedIn ? (
+            <>
+              <Link
+                href="/dashboard"
+                className="rounded-full px-4 py-2 text-sm font-medium transition-colors hover:bg-foreground/5"
+              >
+                Dashboard
+              </Link>
+              <UserMenu />
+            </>
+          ) : (
+            <>
+              <Link
+                href="/sign-in"
+                className="rounded-full px-4 py-2 text-sm font-medium transition-colors hover:bg-foreground/5"
+              >
+                Sign in
+              </Link>
+              <Link
+                href="/sign-up"
+                className="rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background transition-transform hover:scale-[1.03] active:scale-[0.98]"
+              >
+                Start free
+              </Link>
+            </>
+          )}
         </div>
 
-        {/* Mobile Menu */}
-        {mobileMenuOpen && (
-          <div id="mobile-menu" className="md:hidden pb-4 border-t border-border/50" role="navigation" aria-label="Mobile navigation">
-            <div className="py-4 space-y-3">
-              <a href="#features" className="block text-sm font-medium text-foreground/70 hover:text-foreground">
-                Features
-              </a>
-              <a href="#how-it-works" className="block text-sm font-medium text-foreground/70 hover:text-foreground">
-                How It Works
-              </a>
-              <a href="#pricing" className="block text-sm font-medium text-foreground/70 hover:text-foreground">
-                Pricing
-              </a>
-              <div className="flex gap-2 pt-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                  className="w-9 px-0"
-                  aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+        <button
+          type="button"
+          className="grid h-10 w-10 place-items-center rounded-full md:hidden"
+          onClick={() => setOpen((o) => !o)}
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+        >
+          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </nav>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            id="mobile-menu"
+            initial={{ opacity: 0, y: -12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.98 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto mt-2 max-w-6xl rounded-3xl border border-foreground/10 bg-background/95 p-4 backdrop-blur-xl md:hidden"
+          >
+            <ul className="space-y-1">
+              {links.map((l, i) => (
+                <motion.li
+                  key={l.href}
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.04 * i }}
                 >
-                  <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-                  <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-                  <span className="sr-only">Toggle theme</span>
-                </Button>
-                {isSignedIn ? (
-                  <>
-                    <Link href="/dashboard" className="flex-1">
-                      <Button variant="ghost" size="sm" className="w-full">Dashboard</Button>
-                    </Link>
-                    <div className="flex items-center justify-center flex-1">
-                      <UserButton 
-                        appearance={{
-                          elements: {
-                            avatarBox: "w-8 h-8"
-                          }
-                        }}
-                      />
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <SignInButton mode="modal">
-                      <Button variant="ghost" size="sm" className="flex-1">Sign In</Button>
-                    </SignInButton>
-                    <SignUpButton mode="modal">
-                      <Button size="sm" className="flex-1 bg-accent hover:bg-accent/90 text-white">Get Started</Button>
-                    </SignUpButton>
-                  </>
-                )}
-              </div>
+                  <a
+                    href={l.href}
+                    onClick={() => setOpen(false)}
+                    className="block rounded-xl px-3 py-3 font-display text-2xl tracking-tight"
+                  >
+                    {l.label}
+                  </a>
+                </motion.li>
+              ))}
+            </ul>
+            <div className="mt-3 flex items-center gap-2 border-t border-foreground/10 pt-3">
+              <ThemeSwitch />
+              {isSignedIn ? (
+                <Link href="/dashboard" className="flex-1 rounded-full bg-foreground py-2.5 text-center text-sm font-medium text-background">
+                  Open dashboard
+                </Link>
+              ) : (
+                <>
+                  <Link href="/sign-in" className="flex-1 rounded-full border border-foreground/15 py-2.5 text-center text-sm font-medium">
+                    Sign in
+                  </Link>
+                  <Link href="/sign-up" className="flex-1 rounded-full bg-foreground py-2.5 text-center text-sm font-medium text-background">
+                    Start free
+                  </Link>
+                </>
+              )}
             </div>
-          </div>
+          </motion.div>
         )}
-      </div>
-    </nav>
+      </AnimatePresence>
+    </motion.header>
   )
 }

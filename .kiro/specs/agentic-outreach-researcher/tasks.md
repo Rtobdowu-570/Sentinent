@@ -11,7 +11,7 @@ This implementation plan breaks down the Agentic Outreach Researcher application
   - Configure Tailwind CSS and install shadcn/ui components
   - Set up Prisma with Vercel Postgres connection
   - Configure environment variables for all external services
-  - Install dependencies: Clerk, Cheerio, Playwright, fast-check, Framer Motion
+  - Install dependencies: Cheerio, Playwright, fast-check, Framer Motion
   - _Requirements: All requirements depend on proper setup_
 
 - [x] 2. Database schema and migrations
@@ -27,15 +27,17 @@ This implementation plan breaks down the Agentic Outreach Researcher application
     - **Property 36: Atomic Research Creation**
     - **Validates: Requirements 14.1**
 
-- [x] 3. Authentication setup with Clerk
-  - [x] 3.1 Configure Clerk authentication provider
-    - Set up Clerk middleware for Next.js App Router
-    - Configure sign-in options (email, Google, Username)
-    - _Requirements: 1.1, 1.2, 1.3_
+- [x] 3. Authentication setup (mock sign-in)
+  - [x] 3.1 Configure the mock authentication provider
+    - Store the session in the `sentinent_session` cookie (`lib/mock-session.ts`)
+    - Add `/api/auth/sign-in` and `/api/auth/sign-out` routes and the `AuthProvider` / `useAuth()` client context
+    - Build the sign-in and sign-up pages: any well-formed email, plus a demo-account button
+    - Protect app routes in `proxy.ts` and redirect back after sign-in
+    - _Requirements: 1.1, 1.2, 1.3, 1.6, 1.7, 1.8_
   
-  - [x] 3.2 Create authentication middleware for API routes
-    - Implement middleware to verify Clerk session tokens
-    - Add user ID extraction from session
+  - [x] 3.2 Create authentication helpers for API routes
+    - Implement `auth()`, `currentUser()` and `withAuth` in `lib/auth.ts`, reading the session cookie
+    - Add user ID extraction from session and upsert the user record (`ensureDbUser`)
     - _Requirements: 1.5_
   
   - [ ]* 3.3 Write property tests for authentication flow
@@ -223,7 +225,7 @@ This implementation plan breaks down the Agentic Outreach Researcher application
     - Create app/page.tsx with hero section
     - Add Sera UI animated components
     - Implement Framer Motion animations
-    - Add sign-in buttons linking to Clerk
+    - Add sign-in and sign-up links
     - _Requirements: 1.1_
   
   - [x] 13.2 Add responsive design and dark mode
