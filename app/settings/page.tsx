@@ -1,4 +1,4 @@
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { currentUser, ensureDbUser } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -16,56 +16,29 @@ interface SubscriptionData {
   usagePercentage: number
 }
 
-async function getSubscriptionData(userId: string): Promise<SubscriptionData | null> {
+async function getSubscriptionData(): Promise<(SubscriptionData & { createdAt: string }) | null> {
   try {
-    // Get or create user in database
-    let user = await prisma.user.findUnique({
-      where: { clerkId: userId },
-      include: { subscription: true },
-    })
+    const sessionUser = await currentUser()
+    if (!sessionUser) return null
+    const dbUser = await ensureDbUser(sessionUser)
 
-    // If user doesn't exist, create them
-    if (!user) {
-      const clerkUser = await currentUser()
-      if (!clerkUser) return null
-
-      user = await prisma.user.create({
-        data: {
-          clerkId: userId,
-          email: clerkUser.emailAddresses[0]?.emailAddress || '',
-          name: clerkUser.firstName ? `${clerkUser.firstName} ${clerkUser.lastName || ''}`.trim() : null,
-          imageUrl: clerkUser.imageUrl,
-          subscription: {
-            create: {
-              plan: 'free',
-              monthlyUsage: 0,
-              monthlyLimit: 5,
-              resetDate: new Date(new Date().setMonth(new Date().getMonth() + 1)),
-            },
-          },
-        },
-        include: { subscription: true },
-      })
-    }
-
-    // If subscription doesn't exist, create it
-    if (!user.subscription) {
+    const existing = await prisma.subscription.findUnique({ where: { userId: dbUser.id } })
+    if (!existing) {
       await prisma.subscription.create({
         data: {
-          userId: user.id,
+          userId: dbUser.id,
           plan: 'free',
           monthlyUsage: 0,
           monthlyLimit: 5,
           resetDate: new Date(new Date().setMonth(new Date().getMonth() + 1)),
         },
       })
-
-      // Refetch user with subscription
-      user = await prisma.user.findUnique({
-        where: { clerkId: userId },
-        include: { subscription: true },
-      })
     }
+
+    const user = await prisma.user.findUnique({
+      where: { id: dbUser.id },
+      include: { subscription: true },
+    })
 
     if (!user?.subscription) return null
 
@@ -77,8 +50,9 @@ async function getSubscriptionData(userId: string): Promise<SubscriptionData | n
       plan: user.subscription.plan,
       monthlyUsage: user.subscription.monthlyUsage,
       monthlyLimit: user.subscription.monthlyLimit,
-      resetDate: user.subscription.resetDate.toISOString(),
+      resetDate: new Date(user.subscription.resetDate).toISOString(),
       usagePercentage,
+      createdAt: new Date(user.createdAt).toISOString(),
     }
   } catch (error) {
     console.error('Error fetching subscription data:', error)
@@ -87,19 +61,15 @@ async function getSubscriptionData(userId: string): Promise<SubscriptionData | n
 }
 
 export default async function SettingsPage() {
-  const { userId } = await auth()
-  
-  if (!userId) {
-    redirect('/sign-in')
-  }
-
   const user = await currentUser()
-  const subscriptionData = await getSubscriptionData(userId)
+  if (!user) redirect('/sign-in')
+
+  const subscriptionData = await getSubscriptionData()
 
   if (!user) {
     return (
       <div className="container mx-auto px-4 py-8">
-        <h1 className="text-4xl font-bold mb-8">Settings</h1>
+        <h1 className="mb-8 font-display text-5xl font-semibold tracking-[-0.04em]">Settings</h1>
         <Card>
           <CardContent className="pt-6">
             <p className="text-muted-foreground">Unable to load user information. Please try again later.</p>
@@ -126,19 +96,19 @@ export default async function SettingsPage() {
     return name.substring(0, 2).toUpperCase()
   }
 
-  const userName = user.firstName 
-    ? `${user.firstName} ${user.lastName || ''}`.trim()
-    : user.username || 'User'
-
-  const userEmail = user.emailAddresses[0]?.emailAddress || 'No email'
-  const joinDate = user.createdAt ? formatDate(new Date(user.createdAt).toISOString()) : 'Unknown'
+  const userName = user.name || 'User'
+  const userEmail = user.email
+  const joinDate = subscriptionData?.createdAt ? formatDate(subscriptionData.createdAt) : 'Today'
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold mb-2">Settings</h1>
-        <p className="text-muted-foreground">Manage your account settings and preferences</p>
+    <div className="mx-auto max-w-4xl px-5 py-10 sm:px-10 sm:py-14">
+      <div className="mb-10">
+        <h1 className="font-display text-[clamp(2.5rem,5.5vw,4rem)] font-semibold leading-[0.95] tracking-[-0.045em]">Settings</h1>
+        <p className="mt-3 text-foreground/60">Your profile, plan and appearance.</p>
       </div>
+      <p className="mb-6 rounded-2xl border border-foreground/10 bg-hl-social/25 px-4 py-3 text-sm">
+        You’re signed in with a demo account. Profile details come from the email you signed in with.
+      </p>
 
       <div className="space-y-6">
         {/* Profile Information */}
@@ -150,8 +120,8 @@ export default async function SettingsPage() {
           <CardContent className="space-y-6">
             <div className="flex items-center gap-4">
               <Avatar className="h-20 w-20">
-                <AvatarImage src={user.imageUrl} alt={userName} />
-                <AvatarFallback className="text-lg">{getInitials(userName)}</AvatarFallback>
+                <AvatarImage src={user.imageUrl ?? undefined} alt={userName} />
+                <AvatarFallback className="bg-hl-news font-display text-xl font-semibold text-hl-ink">{getInitials(userName)}</AvatarFallback>
               </Avatar>
               <div className="flex-1">
                 <h3 className="text-xl font-semibold">{userName}</h3>

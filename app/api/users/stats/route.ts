@@ -8,11 +8,11 @@ import { prisma } from '@/lib/prisma'
  * 
  * Requirements: 9.1, 9.2, 9.3, 9.4, 9.5
  */
-export const GET = withAuth(async (clerkUserId: string) => {
+export const GET = withAuth(async (authUserId: string) => {
   try {
-    // Get Prisma user ID from Clerk user ID
+    // Get database user ID from the auth user ID
     const user = await prisma.user.findUnique({
-      where: { clerkId: clerkUserId },
+      where: { authId: authUserId },
       select: { id: true },
     })
 

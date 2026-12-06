@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Agentic Outreach Researcher is a full-stack Next.js application that leverages AI and web scraping to generate personalized outreach emails. The system follows a pipeline architecture where data flows through distinct stages: scraping → analysis → generation. The application uses a modern tech stack with Next.js 14 App Router, TypeScript, Prisma ORM with Vercel Postgres, and Clerk for authentication.
+The Agentic Outreach Researcher is a full-stack Next.js application that leverages AI and web scraping to generate personalized outreach emails. The system follows a pipeline architecture where data flows through distinct stages: scraping → analysis → generation. The application uses a modern tech stack with Next.js 14 App Router, TypeScript, Prisma ORM with Vercel Postgres, and a built-in mock sign-in for authentication. The mock identifies users by email and keeps the session in an unsigned cookie, so it is suitable for local development and demos only; it must be replaced by a real auth provider before production use.
 
 The core workflow involves:
 1. User submits a company URL
@@ -32,7 +32,7 @@ graph TD
     H --> N[Gemini API]
     I --> O[Vercel Postgres]
     D --> P[Upstash Redis]
-    C --> Q[Clerk Auth]
+    C --> Q[Mock Session Cookie]
 ```
 
 ### System Layers
@@ -46,7 +46,8 @@ graph TD
 
 **API Layer**
 - Next.js API Routes for RESTful endpoints
-- Authentication middleware using Clerk
+- Route protection in `proxy.ts` (redirects signed-out visitors to `/sign-in`)
+- `withAuth` wrapper in `lib/auth.ts` returning 401 for API calls without a session
 - Rate limiting middleware using Upstash Redis
 - Request validation and error handling
 
@@ -63,7 +64,6 @@ graph TD
 - Database transactions for data integrity
 
 **External Services**
-- Clerk: Authentication and user management
 - Gemini API: AI-powered email generation
 - Tavily/Perplexity API: News and web search
 - Jina AI Reader: Fallback web scraping
@@ -279,7 +279,7 @@ model User {
   id            String         @id @default(cuid())
   email         String         @unique
   name          String?
-  clerkId       String         @unique
+  authId        String         @unique
   imageUrl      String?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
@@ -353,7 +353,7 @@ model Subscription {
 
 ### Property 1: Authentication Creates or Retrieves User
 
-*For any* valid authentication credentials, successful authentication should result in a user record existing in the database with the correct clerkId.
+*For any* well-formed email address, signing in should result in a user record existing in the database whose `authId` equals the session's user id (derived deterministically from the email, so signing in again with the same email maps to the same record).
 
 **Validates: Requirements 1.2**
 
@@ -794,7 +794,7 @@ tests/
 ### Mocking Strategy
 
 **External Services**:
-- Mock Clerk authentication in tests
+- Mock `lib/auth.ts` (`getAuthUser`, `withAuth`) in route tests
 - Mock Gemini API responses with realistic data
 - Mock Tavily/Perplexity API responses
 - Mock Jina AI Reader responses

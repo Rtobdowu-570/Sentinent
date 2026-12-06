@@ -23,9 +23,9 @@ The Agentic Outreach Researcher project infrastructure has been successfully set
 - ✅ Database models: User, Research, Subscription
 
 ### Authentication
-- ✅ Clerk 6.37.3
-- ✅ Middleware configured for protected routes
-- ✅ ClerkProvider integrated in root layout
+- ✅ Mock, cookie-based sign-in (any email works; replace before going public)
+- ✅ `proxy.ts` protects the dashboard, research, history and settings routes
+- ✅ `AuthProvider` integrated in root layout
 
 ### Web Scraping
 - ✅ Cheerio 1.2.0 (HTML parsing)
@@ -49,7 +49,7 @@ The Agentic Outreach Researcher project infrastructure has been successfully set
 ### Configuration Files
 - ✅ `prisma/schema.prisma` - Database schema with User, Research, Subscription models
 - ✅ `prisma.config.ts` - Prisma configuration
-- ✅ `middleware.ts` - Clerk authentication middleware
+- ✅ `proxy.ts` - Redirects signed-out visitors to `/sign-in`
 - ✅ `jest.config.js` - Jest testing configuration
 - ✅ `jest.setup.js` - Jest setup file
 - ✅ `.env.example` - Environment variables template
@@ -58,7 +58,8 @@ The Agentic Outreach Researcher project infrastructure has been successfully set
 ### Source Files
 - ✅ `lib/prisma.ts` - Prisma client singleton
 - ✅ `lib/types.ts` - Shared TypeScript types
-- ✅ `app/layout.tsx` - Updated with ClerkProvider and ThemeProvider
+- ✅ `lib/auth.ts` / `lib/mock-session.ts` - Mock session helpers
+- ✅ `app/layout.tsx` - Updated with AuthProvider and ThemeProvider
 
 ### Documentation
 - ✅ `README.md` - Comprehensive project documentation
@@ -81,7 +82,8 @@ The Agentic Outreach Researcher project infrastructure has been successfully set
   "test:coverage": "Run tests with coverage",
   "db:generate": "Generate Prisma client",
   "db:push": "Push schema to database",
-  "db:migrate": "Run database migrations",
+  "db:migrate": "Create and apply a migration (development)",
+  "db:deploy": "Apply pending migrations",
   "db:studio": "Open Prisma Studio",
   "verify": "Verify setup configuration"
 }
@@ -90,7 +92,7 @@ The Agentic Outreach Researcher project infrastructure has been successfully set
 ## Database Schema
 
 ### User Model
-- id, email, name, clerkId, imageUrl
+- id, email, name, authId (the signed-in user's id), imageUrl
 - timestamps (createdAt, updatedAt)
 - Relations: researches[], subscription
 
@@ -115,8 +117,10 @@ cp .env.example .env
 ```
 
 Required:
+- Nothing: without these the app runs on an in-memory store and template emails
+
+Recommended:
 - DATABASE_URL (Vercel Postgres)
-- CLERK keys (Authentication)
 - GEMINI_API_KEY (Email generation)
 - UPSTASH_REDIS (Rate limiting)
 
@@ -127,7 +131,7 @@ Optional:
 
 ### 2. Set Up Database
 ```bash
-pnpm db:push
+pnpm db:deploy
 ```
 
 ### 3. Verify Setup
@@ -163,7 +167,7 @@ Database (Vercel Postgres + Prisma)
 
 ## Key Features Ready to Implement
 
-1. ✅ Authentication system (Clerk configured)
+1. ✅ Authentication system (mock sign-in)
 2. ✅ Database models (Prisma schema ready)
 3. ✅ Web scraping infrastructure (Cheerio + Playwright)
 4. ✅ Testing framework (Jest + fast-check)
@@ -174,7 +178,7 @@ Database (Vercel Postgres + Prisma)
 ## Development Workflow
 
 1. **Task 2**: Database schema and migrations ✅ (Schema created, ready to push)
-2. **Task 3**: Authentication setup with Clerk ✅ (Clerk configured, middleware ready)
+2. **Task 3**: Authentication setup ✅ (mock sign-in, `proxy.ts` ready)
 3. **Task 4**: Implement rate limiting service
 4. **Task 5**: Implement web scraping service
 5. **Task 6**: Implement news analysis service
@@ -200,7 +204,6 @@ pnpm test:ci
 
 - [Next.js Documentation](https://nextjs.org/docs)
 - [Prisma Documentation](https://www.prisma.io/docs)
-- [Clerk Documentation](https://clerk.com/docs)
 - [shadcn/ui Components](https://ui.shadcn.com)
 - [fast-check Documentation](https://fast-check.dev)
 

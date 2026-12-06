@@ -2,6 +2,8 @@
 
 This guide will help you deploy the Agentic Outreach Researcher application to Vercel.
 
+> **Authentication is a mock.** Sign-in stores the user in an unsigned cookie (`lib/mock-session.ts`), and any email address is accepted, so anyone can sign in as anyone. That's fine for demos and previews. Before you put real data or real users behind a public deployment, replace `lib/auth.ts`, `lib/mock-session.ts`, `proxy.ts` and `components/auth-provider.tsx` with a real auth provider.
+
 ## Prerequisites
 
 Before deploying, ensure you have:
@@ -9,7 +11,6 @@ Before deploying, ensure you have:
 1. A [Vercel account](https://vercel.com/signup)
 2. A [GitHub account](https://github.com) with your code pushed to a repository
 3. All required API keys and services set up:
-   - Clerk account for authentication
    - Vercel Postgres database (or another PostgreSQL provider)
    - Google Gemini API key
    - Tavily or Perplexity API key for news search
@@ -18,45 +19,31 @@ Before deploying, ensure you have:
 
 ## Step 1: Set Up External Services
 
-### 1.1 Clerk Authentication
-
-1. Go to [Clerk Dashboard](https://dashboard.clerk.com)
-2. Create a new application
-3. Enable sign-in methods: Email, Google, GitHub
-4. Copy your API keys:
-   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
-   - `CLERK_SECRET_KEY`
-5. Set redirect URLs:
-   - Sign-in URL: `/sign-in`
-   - Sign-up URL: `/sign-up`
-   - After sign-in: `/dashboard`
-   - After sign-up: `/dashboard`
-
-### 1.2 Vercel Postgres Database
+### 1.1 Vercel Postgres Database
 
 1. In your Vercel dashboard, go to Storage
 2. Create a new Postgres database
 3. Copy the connection string (it will be automatically added to your environment variables)
 
-### 1.3 Google Gemini API
+### 1.2 Google Gemini API
 
 1. Go to [Google AI Studio](https://makersuite.google.com/app/apikey)
 2. Create an API key
 3. Copy the `GEMINI_API_KEY`
 
-### 1.4 Tavily API (News Search)
+### 1.3 Tavily API (News Search)
 
 1. Go to [Tavily](https://tavily.com)
 2. Sign up and get your API key
 3. Copy the `TAVILY_API_KEY`
 
-### 1.5 Jina AI Reader
+### 1.4 Jina AI Reader
 
 1. Go to [Jina AI](https://jina.ai)
 2. Sign up and get your API key
 3. Copy the `JINA_API_KEY`
 
-### 1.6 Upstash Redis (Optional)
+### 1.5 Upstash Redis (Optional)
 
 1. Go to [Upstash](https://upstash.com)
 2. Create a Redis database
@@ -105,14 +92,6 @@ In your Vercel project settings, add the following environment variables:
 # Database
 DATABASE_URL=<your-vercel-postgres-url>
 
-# Clerk Authentication
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=<your-clerk-publishable-key>
-CLERK_SECRET_KEY=<your-clerk-secret-key>
-NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
-NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
-NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/dashboard
-NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/dashboard
-
 # AI Services
 GEMINI_API_KEY=<your-gemini-api-key>
 
@@ -157,7 +136,7 @@ vercel env pull .env.local
 
 # Run Prisma migrations
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
 ```
 
 ### Option B: Using Vercel Dashboard
@@ -166,28 +145,26 @@ npx prisma db push
 2. Copy your `DATABASE_URL`
 3. Run locally:
    ```bash
-   DATABASE_URL="<your-vercel-postgres-url>" npx prisma db push
+   DATABASE_URL="<your-vercel-postgres-url>" npx prisma migrate deploy
    ```
 
-## Step 5: Update Clerk Redirect URLs
+### Databases created with `db push`
 
-After deployment, update your Clerk application settings:
+The schema is now managed by migrations in `prisma/migrations`. If your database was created earlier with `prisma db push`, mark the baseline as applied once, then deploy:
 
-1. Go to [Clerk Dashboard](https://dashboard.clerk.com)
-2. Select your application
-3. Go to "Paths" settings
-4. Update URLs to use your Vercel domain:
-   - Sign-in URL: `https://your-app.vercel.app/sign-in`
-   - Sign-up URL: `https://your-app.vercel.app/sign-up`
-   - After sign-in: `https://your-app.vercel.app/dashboard`
-   - After sign-up: `https://your-app.vercel.app/dashboard`
+```bash
+npx prisma migrate resolve --applied 0_init
+npx prisma migrate deploy
+```
 
-## Step 6: Verify Deployment
+`migrate deploy` renames `User.clerkId` to `User.authId` and keeps existing rows. Do not use `db push` for this change: it drops the old column and creates an empty one.
+
+## Step 5: Verify Deployment
 
 1. Visit your deployed application: `https://your-app.vercel.app`
-2. Test authentication:
-   - Sign up with a new account
-   - Sign in with existing account
+2. Test sign-in:
+   - Create an account with any email address
+   - Sign out, then use "Continue with the demo account"
 3. Test core functionality:
    - Create a research by entering a company URL
    - View research history
@@ -210,7 +187,7 @@ After deployment, update your Clerk application settings:
 
 **Solution**:
 - Verify `DATABASE_URL` is set correctly
-- Ensure database schema is pushed: `npx prisma db push`
+- Ensure migrations are applied: `npx prisma migrate deploy`
 - Check Vercel Postgres is active and not paused
 
 ### Authentication Not Working
@@ -218,9 +195,9 @@ After deployment, update your Clerk application settings:
 **Issue**: Redirects to sign-in page repeatedly
 
 **Solution**:
-- Verify all Clerk environment variables are set
-- Check Clerk dashboard redirect URLs match your domain
-- Ensure `NEXT_PUBLIC_CLERK_*` variables are set for all environments
+- Make sure the browser accepts cookies for your domain: the session lives in the `sentinent_session` cookie
+- Check that `/api/auth/sign-in` returns 200 (see the function logs in Vercel)
+- Clear the `sentinent_session` cookie and sign in again
 
 ### API Rate Limits
 
@@ -299,7 +276,6 @@ Vercel automatically deploys:
 1. Go to your project → "Settings" → "Domains"
 2. Add your custom domain
 3. Update DNS records as instructed
-4. Update Clerk redirect URLs to use custom domain
 
 ## Security Best Practices
 
@@ -307,7 +283,7 @@ Vercel automatically deploys:
 2. **Rotate API keys regularly** - Update in Vercel settings
 3. **Use environment-specific keys** - Different keys for production/preview
 4. **Enable HTTPS only** - Vercel does this by default
-5. **Review Clerk security settings** - Enable MFA, session management
+5. **Replace the mock sign-in before going public** - The mock session cookie isn't signed, so it can be forged (see the note at the top of this guide)
 
 ## Cost Considerations
 

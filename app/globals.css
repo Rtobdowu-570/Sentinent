@@ -2,85 +2,92 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-}
+/*
+  Sentinent visual system
+  - Ink navy + cool paper, cobalt for actions.
+  - Highlighter set: each colour means a source the agent read.
+      --hl-site  pink   = the company website
+      --hl-news  sky    = recent news
+      --hl-social yellow = LinkedIn / social
+*/
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 262 80% 50%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 262 80% 50%;
-    --chart-1: 262 80% 50%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 262 80% 50%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 262 80% 50%;
-  }
-  .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 262 80% 50%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 262 80% 50%;
-    --chart-1: 262 80% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
+    --background: 220 17% 94%;
+    --foreground: 222 55% 13%;
+    --card: 220 25% 98%;
+    --card-foreground: 222 55% 13%;
+    --popover: 220 25% 98%;
+    --popover-foreground: 222 55% 13%;
+    --primary: 222 55% 13%;
+    --primary-foreground: 220 25% 97%;
+    --secondary: 219 22% 89%;
+    --secondary-foreground: 222 55% 13%;
+    --muted: 219 22% 89%;
+    --muted-foreground: 222 14% 40%;
+    --accent: 230 100% 58%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 356 78% 52%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 16% 83%;
+    --input: 220 16% 80%;
+    --ring: 230 100% 58%;
+    --radius: 0.75rem;
+
+    --hl-site: 324 100% 82%;
+    --hl-news: 199 100% 78%;
+    --hl-social: 48 100% 68%;
+    --hl-ink: 222 55% 13%;
+
+    --chart-1: 230 100% 58%;
+    --chart-2: 324 80% 62%;
+    --chart-3: 199 90% 50%;
+    --chart-4: 48 95% 55%;
+    --chart-5: 222 30% 40%;
+
+    --sidebar-background: 220 20% 91%;
+    --sidebar-foreground: 222 55% 13%;
+    --sidebar-primary: 230 100% 58%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 262 80% 50%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 262 80% 50%;
+    --sidebar-accent: 219 22% 86%;
+    --sidebar-accent-foreground: 222 55% 13%;
+    --sidebar-border: 220 16% 83%;
+    --sidebar-ring: 230 100% 58%;
+  }
+
+  .dark {
+    --background: 224 47% 7%;
+    --foreground: 220 25% 93%;
+    --card: 224 40% 10%;
+    --card-foreground: 220 25% 93%;
+    --popover: 224 40% 10%;
+    --popover-foreground: 220 25% 93%;
+    --primary: 220 25% 93%;
+    --primary-foreground: 224 47% 7%;
+    --secondary: 224 32% 15%;
+    --secondary-foreground: 220 25% 93%;
+    --muted: 224 32% 15%;
+    --muted-foreground: 222 15% 65%;
+    --accent: 230 100% 68%;
+    --accent-foreground: 224 47% 7%;
+    --destructive: 356 75% 58%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 224 28% 18%;
+    --input: 224 28% 22%;
+    --ring: 230 100% 68%;
+
+    --hl-site: 324 90% 78%;
+    --hl-news: 199 95% 74%;
+    --hl-social: 48 100% 66%;
+
+    --sidebar-background: 224 45% 9%;
+    --sidebar-foreground: 220 25% 93%;
+    --sidebar-primary: 230 100% 68%;
+    --sidebar-primary-foreground: 224 47% 7%;
+    --sidebar-accent: 224 32% 15%;
+    --sidebar-accent-foreground: 220 25% 93%;
+    --sidebar-border: 224 28% 18%;
+    --sidebar-ring: 230 100% 68%;
   }
 }
 
@@ -88,7 +95,101 @@ body {
   * {
     @apply border-border;
   }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  ::selection {
+    background: hsl(var(--hl-news));
+    color: hsl(var(--hl-ink));
+  }
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 3px;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .text-pretty {
+    text-wrap: pretty;
+  }
+  .font-wide {
+    font-variation-settings: 'wdth' 100;
+  }
+  .font-narrow {
+    font-variation-settings: 'wdth' 75;
+  }
+
+  /* Highlighter marks. The background grows left-to-right via --hl-progress. */
+  .hl {
+    --hl-progress: 100%;
+    background-image: linear-gradient(
+      100deg,
+      hsl(var(--hl-color) / 0.95),
+      hsl(var(--hl-color) / 0.8)
+    );
+    background-repeat: no-repeat;
+    background-size: var(--hl-progress) 82%;
+    background-position: 0 62%;
+    border-radius: 0.2em 0.35em 0.25em 0.3em;
+    padding: 0 0.12em;
+    margin: 0 -0.06em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .dark .hl {
+    color: hsl(var(--hl-ink));
+  }
+  .hl-site {
+    --hl-color: var(--hl-site);
+  }
+  .hl-news {
+    --hl-color: var(--hl-news);
+  }
+  .hl-social {
+    --hl-color: var(--hl-social);
+  }
+
+  /* Paper grain, used on the landing page */
+  .grain::after {
+    content: '';
+    position: fixed;
+    inset: -50%;
+    pointer-events: none;
+    z-index: 60;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .dark .grain::after {
+    opacity: 0.08;
+  }
+}
+
+/* Lenis smooth scroll */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

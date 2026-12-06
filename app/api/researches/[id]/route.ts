@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { auth, ensureDbUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 
 /**
@@ -13,18 +14,19 @@ export async function GET(
 ) {
   try {
     // Get authenticated user
-    const { userId: clerkUserId } = await import('@clerk/nextjs/server').then(m => m.auth())
+    const { userId: authUserId, user: sessionUser } = await auth()
+    if (sessionUser) await ensureDbUser(sessionUser)
     
-    if (!clerkUserId) {
+    if (!authUserId) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized. Please sign in.' },
         { status: 401 }
       )
     }
 
-    // Get Prisma user ID from Clerk user ID
+    // Get database user ID from the auth user ID
     const user = await prisma.user.findUnique({
-      where: { clerkId: clerkUserId },
+      where: { authId: authUserId },
       select: { id: true },
     })
 
@@ -87,18 +89,19 @@ export async function PATCH(
 ) {
   try {
     // Get authenticated user
-    const { userId: clerkUserId } = await import('@clerk/nextjs/server').then(m => m.auth())
+    const { userId: authUserId, user: sessionUser } = await auth()
+    if (sessionUser) await ensureDbUser(sessionUser)
     
-    if (!clerkUserId) {
+    if (!authUserId) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized. Please sign in.' },
         { status: 401 }
       )
     }
 
-    // Get Prisma user ID from Clerk user ID
+    // Get database user ID from the auth user ID
     const user = await prisma.user.findUnique({
-      where: { clerkId: clerkUserId },
+      where: { authId: authUserId },
       select: { id: true },
     })
 
@@ -185,18 +188,19 @@ export async function DELETE(
 ) {
   try {
     // Get authenticated user
-    const { userId: clerkUserId } = await import('@clerk/nextjs/server').then(m => m.auth())
+    const { userId: authUserId, user: sessionUser } = await auth()
+    if (sessionUser) await ensureDbUser(sessionUser)
     
-    if (!clerkUserId) {
+    if (!authUserId) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized. Please sign in.' },
         { status: 401 }
       )
     }
 
-    // Get Prisma user ID from Clerk user ID
+    // Get database user ID from the auth user ID
     const user = await prisma.user.findUnique({
-      where: { clerkId: clerkUserId },
+      where: { authId: authUserId },
       select: { id: true },
     })
 

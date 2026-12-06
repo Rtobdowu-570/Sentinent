@@ -50,7 +50,7 @@ Perfect for:
 - ⚡ **Lightning Fast** - Complete analysis in under 30 seconds
 
 ### User Management & History
-- 🔐 **Secure Authentication** - Email, Google, and GitHub sign-in via Clerk
+- 🔐 **Mock Sign-in** - Any email signs you in, plus a one-click demo account (replace before going public)
 - 📊 **Dashboard Analytics** - Track usage, success rates, and statistics
 - 📝 **Research History** - Access all past generated emails and insights
 - ⭐ **Favorites System** - Save and organize your best researches
@@ -88,7 +88,7 @@ Perfect for:
 ### Backend
 - **Runtime**: Node.js 18+
 - **API Routes**: Next.js API Routes
-- **Authentication**: [Clerk](https://clerk.com/) - User management & auth
+- **Authentication**: Mock session cookie (`lib/auth.ts`, `lib/mock-session.ts`, `proxy.ts`)
 - **Database**: [Vercel Postgres](https://vercel.com/storage/postgres) - Serverless PostgreSQL
 - **ORM**: [Prisma](https://www.prisma.io/) - Type-safe database access
 - **Web Scraping**: 
@@ -121,10 +121,6 @@ npm install
 cp .env.example .env.local
 # Add your API keys to .env.local
 
-# Set up Clerk
-npm install @clerk/nextjs
-# Get keys from https://dashboard.clerk.com
-
 # Set up database
 npm install prisma @prisma/client
 npx prisma init
@@ -150,7 +146,6 @@ Open [http://localhost:3000](http://localhost:3000) 🎉
 - API keys for:
   - OpenAI or Anthropic
   - Tavily API (or Perplexity API)
-  - Clerk (for authentication)
   - Vercel Postgres (or your preferred database)
   - Upstash Redis (optional, for rate limiting)
 
@@ -212,13 +207,9 @@ mkdir -p components/sera-ui
 # - Number Ticker (/docs/ticker)
 ```
 
-6. **Set up authentication with Clerk**
+6. **Sign-in needs no setup**
 
-```bash
-npm install @clerk/nextjs
-```
-
-Create a Clerk application at [clerk.com](https://clerk.com) and get your API keys.
+Authentication is a built-in mock: any email signs you in and the session is stored in the `sentinent_session` cookie. The cookie isn't signed, so replace `lib/auth.ts`, `lib/mock-session.ts`, `proxy.ts` and `components/auth-provider.tsx` with a real provider before real users or data are involved.
 
 7. **Set up Prisma and database**
 
@@ -259,11 +250,9 @@ agentic-outreach-researcher/
 │   │   └── page.tsx              # Landing page with animations
 │   ├── (auth)/
 │   │   ├── sign-in/
-│   │   │   └── [[...sign-in]]/
-│   │   │       └── page.tsx      # Clerk sign-in page
+│   │   │   └── page.tsx          # Mock sign-in page
 │   │   └── sign-up/
-│   │       └── [[...sign-up]]/
-│   │           └── page.tsx      # Clerk sign-up page
+│   │       └── page.tsx          # Mock sign-up page
 │   ├── dashboard/
 │   │   ├── page.tsx              # Main dashboard
 │   │   ├── history/
@@ -383,14 +372,6 @@ Decorations/Shapes: coolshap.es
 Create a `.env.local` file with the following variables:
 
 ```bash
-# Clerk Authentication
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
-CLERK_SECRET_KEY=sk_test_...
-NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
-NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
-NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/dashboard
-NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/dashboard
-
 # Database (Vercel Postgres)
 POSTGRES_URL="postgres://..."
 POSTGRES_PRISMA_URL="postgres://..."
@@ -425,11 +406,10 @@ NEXT_PUBLIC_VERCEL_ANALYTICS_ID=...      # Vercel Analytics
 
 ### Getting API Keys
 
-1. **Clerk**: https://dashboard.clerk.com/ → Create application → Copy API keys
-2. **Vercel Postgres**: https://vercel.com/dashboard → Storage → Create Database
-3. **OpenAI**: https://platform.openai.com/api-keys
-4. **Anthropic**: https://console.anthropic.com/
-5. **Tavily**: https://app.tavily.com/
+1. **Vercel Postgres**: https://vercel.com/dashboard → Storage → Create Database
+2. **OpenAI**: https://platform.openai.com/api-keys
+3. **Anthropic**: https://console.anthropic.com/
+4. **Tavily**: https://app.tavily.com/
 6. **Perplexity**: https://www.perplexity.ai/settings/api
 7. **Jina AI**: https://jina.ai/reader/
 8. **Upstash Redis**: https://console.upstash.com/
@@ -455,7 +435,7 @@ model User {
   id            String    @id @default(cuid())
   email         String    @unique
   name          String?
-  clerkId       String    @unique
+  authId        String    @unique
   imageUrl      String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -550,7 +530,7 @@ npx prisma migrate dev --name init
    - Click "Sign Up" or "Try Demo"
 
 2. **Create Account**
-   - Sign up with email, Google, or GitHub via Clerk
+   - Sign up with any email, or use the demo account
    - Automatically redirected to dashboard
 
 3. **Dashboard Overview**
@@ -663,41 +643,8 @@ export async function checkUsageLimit(userId: string) {
 }
 ```
 
-**Webhook Integration (Clerk):**
-```typescript
-// app/api/webhooks/clerk/route.ts
-import { Webhook } from 'svix'
-import { headers } from 'next/headers'
-import { prisma } from '@/lib/db'
-
-export async function POST(req: Request) {
-  const webhook = new Webhook(process.env.CLERK_WEBHOOK_SECRET!)
-  const payload = await req.json()
-  
-  // Verify webhook
-  const verified = webhook.verify(payload, headers())
-  
-  // Handle user.created event
-  if (verified.type === 'user.created') {
-    await prisma.user.create({
-      data: {
-        clerkId: verified.data.id,
-        email: verified.data.email_addresses[0].email_address,
-        name: verified.data.first_name,
-        subscription: {
-          create: {
-            plan: 'FREE',
-            monthlyLimit: 5,
-            resetDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-          }
-        }
-      }
-    })
-  }
-  
-  return Response.json({ success: true })
-}
-```
+**User records:**
+The first authenticated request upserts a `User` row for the signed-in user (`ensureDbUser` in `lib/auth.ts`), so no webhook is needed.
 
 **Search & Filter:**
 ```typescript
@@ -734,7 +681,7 @@ export async function searchResearches(
 
 ### Authentication (Protected)
 
-All routes except public landing page require authentication via Clerk.
+All routes except the public landing page require a signed-in session (the mock `sentinent_session` cookie).
 
 ### GET `/api/researches`
 
@@ -938,11 +885,11 @@ Generates personalized email from insights.
 - **Testimonials** - Social proof section
 - **CTA Section** - Call-to-action with shimmer button
 
-### Authentication Components (Clerk + Sera UI)
+### Authentication Components
 
-- **SignIn Page** - Clerk-powered sign-in with custom styling
-- **SignUp Page** - Clerk-powered sign-up with custom styling
-- **UserButton** - Profile dropdown menu
+- **AuthScreen** - Shared sign-in / sign-up page with the demo-account button
+- **AuthProvider** - Client context exposing `useAuth()` (user, signIn, signOut)
+- **UserMenu** - Profile dropdown menu
 
 ### Dashboard Components (shadcn/ui + Sera UI)
 
@@ -994,7 +941,6 @@ git push origin main
 
 Go to your Vercel project settings → Environment Variables and add all variables from `.env.local`:
 
-- Clerk keys (NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY, CLERK_SECRET_KEY)
 - Database URLs (automatically added if using Vercel Postgres)
 - AI API keys (OpenAI or Anthropic)
 - Search API keys (Tavily or Perplexity)
@@ -1022,17 +968,12 @@ Vercel will automatically deploy your app. Future pushes to `main` will trigger 
 
 ### Post-Deployment Setup
 
-1. **Configure Clerk URLs**
-   - Go to Clerk Dashboard
-   - Update authorized domains to include your Vercel URL
-   - Update redirect URLs
-
-2. **Test Authentication**
+1. **Test Sign-in**
    - Visit your deployed site
    - Try signing up/in
    - Verify redirects work correctly
 
-3. **Verify Database Connection**
+2. **Verify Database Connection**
    - Check Vercel logs for any database errors
    - Test creating a research
    - Verify data persists
@@ -1116,7 +1057,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - [shadcn/ui](https://ui.shadcn.com/) - For beautiful, accessible components
 - [Sera UI](https://seraui.com/) - For stunning animated components
 - [Next.js](https://nextjs.org/) - For the amazing React framework
-- [Clerk](https://clerk.com/) - For seamless authentication
 - [Prisma](https://www.prisma.io/) - For type-safe database access
 - [Vercel](https://vercel.com/) - For seamless deployment and database hosting
 - [Tavily](https://tavily.com/) - For web search API

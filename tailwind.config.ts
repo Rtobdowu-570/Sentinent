@@ -10,7 +10,17 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
       colors: {
+        hl: {
+          site: 'hsl(var(--hl-site))',
+          news: 'hsl(var(--hl-news))',
+          social: 'hsl(var(--hl-social))',
+          ink: 'hsl(var(--hl-ink))',
+        },
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {
@@ -68,6 +78,10 @@ const config: Config = {
         sm: 'calc(var(--radius) - 4px)',
       },
       keyframes: {
+        marquee: {
+          from: { transform: 'translateX(0)' },
+          to: { transform: 'translateX(-50%)' },
+        },
         'accordion-down': {
           from: {
             height: '0',
@@ -86,6 +100,7 @@ const config: Config = {
         },
       },
       animation: {
+        marquee: 'marquee 40s linear infinite',
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
       },

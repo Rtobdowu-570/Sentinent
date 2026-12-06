@@ -10,7 +10,7 @@ An AI-powered application that transforms company URLs into hyper-personalized o
 
 ## Features
 
-- 🔐 Secure authentication with Clerk (Email, Google, GitHub)
+- 🔐 Mock, cookie-based sign-in for local demos (any email works; swap in real auth before shipping)
 - 🌐 Multi-strategy web scraping (Cheerio, Playwright, Jina AI)
 - 📰 Real-time news analysis (Tavily/Perplexity API)
 - 🤖 AI-powered email generation (Gemini API)
@@ -26,7 +26,7 @@ An AI-powered application that transforms company URLs into hyper-personalized o
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS + shadcn/ui
 - **Database**: Vercel Postgres + Prisma ORM
-- **Authentication**: Clerk
+- **Authentication**: Mock session cookie (`lib/auth.ts`, `lib/mock-session.ts`)
 - **AI/ML**: Google Gemini API
 - **Web Scraping**: Cheerio, Playwright, Jina AI Reader
 - **News Search**: Tavily/Perplexity API
@@ -65,10 +65,8 @@ cp .env.example .env
 ```
 
 Required environment variables:
-- `DATABASE_URL`: PostgreSQL connection string
-- `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`: Clerk publishable key
-- `CLERK_SECRET_KEY`: Clerk secret key
-- `GEMINI_API_KEY`: Google Gemini API key
+- `DATABASE_URL`: PostgreSQL connection string (optional: leave unset to use an in-memory store with sample data)
+- `GEMINI_API_KEY`: Google Gemini API key (optional: a template email is used without it)
 - `TAVILY_API_KEY` or `PERPLEXITY_API_KEY`: News search API
 - `JINA_API_KEY`: Jina AI Reader API key
 - `UPSTASH_REDIS_REST_URL`: Upstash Redis URL
@@ -85,14 +83,10 @@ pnpm db:generate
 Push the schema to your database:
 
 ```bash
-pnpm db:push
+pnpm db:deploy
 ```
 
-Or run migrations (for production):
-
-```bash
-pnpm db:migrate
-```
+When you change `prisma/schema.prisma`, create a migration with `pnpm db:migrate`. If your database was created with `db push`, see the upgrade steps in [SETUP.md](./SETUP.md).
 
 ### 5. Run the development server
 
@@ -112,8 +106,9 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 - `pnpm test:ci` - Run tests once (CI mode)
 - `pnpm test:coverage` - Run tests with coverage
 - `pnpm db:generate` - Generate Prisma client
-- `pnpm db:push` - Push schema to database
-- `pnpm db:migrate` - Run database migrations
+- `pnpm db:push` - Push schema without migrations (scratch databases only)
+- `pnpm db:migrate` - Create and apply a migration in development
+- `pnpm db:deploy` - Apply pending migrations
 - `pnpm db:studio` - Open Prisma Studio
 
 ## Project Structure
@@ -193,14 +188,14 @@ Quick steps:
 1. Push your code to GitHub
 2. Import the project in Vercel
 3. Add environment variables in Vercel dashboard
-4. Set up database schema with `npx prisma db push`
+4. Apply migrations with `npx prisma migrate deploy`
 5. Deploy
 
 ### Other Platforms
 
 Ensure you:
 1. Set all environment variables
-2. Run database migrations: `npx prisma db push`
+2. Run database migrations: `npx prisma migrate deploy`
 3. Build the project: `pnpm build`
 4. Start the server: `pnpm start`
 

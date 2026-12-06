@@ -8,15 +8,15 @@ import { EmailContext, GeneratedEmail } from '@/lib/types'
  * Creates personalized outreach emails based on company context and news.
  */
 export class EmailGenerationService {
-  private genAI: GoogleGenerativeAI
-  private model: any
+  private genAI: GoogleGenerativeAI | null = null
+  private model: any = null
 
   constructor() {
     const apiKey = process.env.GEMINI_API_KEY
-    
-    if (!apiKey) {
-      throw new Error('GEMINI_API_KEY environment variable is not set')
-    }
+
+    // Without a key the service falls back to a deterministic template so the
+    // app still works end to end in local/demo mode.
+    if (!apiKey) return
 
     this.genAI = new GoogleGenerativeAI(apiKey)
     // Use gemini-2.5-flash for faster, cost-effective generation
@@ -92,6 +92,8 @@ Do not include any other text, explanations, or formatting outside of this struc
    * Returns both subject line and email body
    */
   async generateEmail(context: EmailContext): Promise<GeneratedEmail> {
+    if (!this.model) return this.templateEmail(context)
+
     try {
       // Build the prompt with all context
       const prompt = this.buildPrompt(context)
@@ -115,6 +117,37 @@ Do not include any other text, explanations, or formatting outside of this struc
       throw new Error(
         `Email generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`
       )
+    }
+  }
+
+  /**
+   * Template-based email used when no Gemini key is configured.
+   */
+  templateEmail(context: EmailContext): GeneratedEmail {
+    const { companyName, description, newsArticles, insights } = context
+    const news = newsArticles[0]
+    const firstSentence = (description || '').split(/(?<=[.!?])\s+/)[0]?.trim()
+
+    const hook = news
+      ? `I saw the recent news about ${companyName}: "${news.title}".`
+      : firstSentence
+        ? `I was reading about ${companyName}. ${firstSentence}`
+        : `I've been following what ${companyName} is building.`
+
+    const insight = insights.find((i) => i && !/^no\b/i.test(i.trim()))
+    const bridge = insight
+      ? `One thing that stood out: ${insight.replace(/\.$/, '')}. Teams at that stage usually feel it first in outbound, where every first message has to show you did the homework.`
+      : 'Teams at your stage usually feel growth first in outbound, where every first message has to show you did the homework.'
+
+    return {
+      subject: news ? `${companyName} and ${news.title.slice(0, 48)}` : `A quick idea for ${companyName}`,
+      body: [
+        'Hi there,',
+        hook,
+        bridge,
+        'We research each prospect before the first touch, so your team sends fewer, better emails. Would a 15-minute call next week be useful?',
+        'Best,',
+      ].join('\n\n'),
     }
   }
 

@@ -20,7 +20,7 @@ vercel env pull .env.local
 
 # 5. Migrate schema
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
 
 # Done! ✅
 ```
@@ -42,7 +42,7 @@ DATABASE_URL="postgresql://postgres:[PASSWORD]@db.xxx.supabase.co:5432/postgres"
 
 # 4. Migrate
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
 
 # Done! ✅
 ```
@@ -63,7 +63,7 @@ DATABASE_URL="postgresql://user:pass@ep-xxx.region.aws.neon.tech/db?sslmode=requ
 
 # 4. Migrate
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
 
 # Done! ✅
 ```

@@ -1,163 +1,129 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
-import { Menu, X, Moon, Sun, Home, FileText, History, Settings } from 'lucide-react'
-import { useState } from 'react'
-import { UserButton, useUser } from '@clerk/nextjs'
 import Link from 'next/link'
-import { useTheme } from 'next-themes'
 import { usePathname } from 'next/navigation'
+import { useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { History, LayoutGrid, LogOut, Menu, PenLine, Settings, X } from 'lucide-react'
+import { Brand } from '@/components/brand'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { Avatar } from '@/components/user-menu'
+import { useAuth } from '@/components/auth-provider'
 import { cn } from '@/lib/utils'
 
-export default function DashboardNav() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const { user } = useUser()
-  const { theme, setTheme } = useTheme()
-  const pathname = usePathname()
+const NAV = [
+  { href: '/dashboard', label: 'Overview', icon: LayoutGrid },
+  { href: '/research', label: 'New research', icon: PenLine },
+  { href: '/history', label: 'History', icon: History },
+  { href: '/settings', label: 'Settings', icon: Settings },
+]
 
-  const navItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: Home },
-    { href: '/research', label: 'New Research', icon: FileText },
-    { href: '/history', label: 'History', icon: History },
-    { href: '/settings', label: 'Settings', icon: Settings },
-  ]
+function NavList({ onNavigate, layoutKey }: { onNavigate?: () => void; layoutKey: string }) {
+  const pathname = usePathname()
+  return (
+    <ul className="space-y-1">
+      {NAV.map((item) => {
+        const Icon = item.icon
+        const active = pathname === item.href || pathname.startsWith(`${item.href}/`)
+        return (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              onClick={onNavigate}
+              aria-current={active ? 'page' : undefined}
+              className={cn(
+                'relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors',
+                active ? 'text-background' : 'text-foreground/70 hover:bg-foreground/5 hover:text-foreground'
+              )}
+            >
+              {active && (
+                <motion.span
+                  layoutId={`nav-active-${layoutKey}`}
+                  className="absolute inset-0 -z-10 rounded-xl bg-foreground"
+                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                />
+              )}
+              <Icon className="h-[1.05rem] w-[1.05rem]" aria-hidden="true" />
+              {item.label}
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function UserBlock() {
+  const { user, signOut } = useAuth()
+  if (!user) return null
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border border-foreground/10 bg-card p-2.5">
+      <Avatar name={user.name} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">{user.name}</p>
+        <p className="truncate text-xs text-foreground/55">{user.email}</p>
+      </div>
+      <button
+        type="button"
+        onClick={() => signOut()}
+        className="grid h-8 w-8 place-items-center rounded-full text-foreground/60 transition-colors hover:bg-foreground/5 hover:text-foreground"
+        aria-label="Sign out"
+        title="Sign out"
+      >
+        <LogOut className="h-4 w-4" />
+      </button>
+    </div>
+  )
+}
+
+export default function DashboardNav() {
+  const [open, setOpen] = useState(false)
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-border/50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
-          {/* Logo */}
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-white font-bold">
-              AR
-            </div>
-            <span className="hidden sm:inline font-bold text-lg">Agentic Outreach</span>
-          </Link>
+    <>
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-foreground/10 bg-sidebar px-4 py-5 lg:flex">
+        <div className="flex items-center justify-between px-2">
+          <Brand href="/dashboard" />
+          <ThemeSwitch />
+        </div>
+        <nav aria-label="App" className="mt-10 flex-1">
+          <NavList layoutKey="desktop" />
+        </nav>
+        <UserBlock />
+      </aside>
 
-          {/* Desktop Menu */}
-          <div className="hidden md:flex items-center gap-1">
-            {navItems.map((item) => {
-              const Icon = item.icon
-              const isActive = pathname === item.href
-              return (
-                <Link key={item.href} href={item.href}>
-                  <Button
-                    variant={isActive ? 'secondary' : 'ghost'}
-                    size="sm"
-                    className={cn(
-                      'gap-2',
-                      isActive && 'bg-secondary'
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {item.label}
-                  </Button>
-                </Link>
-              )
-            })}
-          </div>
-
-          {/* Desktop Right Side */}
-          <div className="hidden md:flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className="w-9 px-0"
-            >
-              <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-              <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-              <span className="sr-only">Toggle theme</span>
-            </Button>
-            <div className="flex items-center gap-2">
-              {user && (
-                <span className="text-sm text-muted-foreground hidden lg:inline">
-                  {user.firstName || user.emailAddresses[0]?.emailAddress}
-                </span>
-              )}
-              <UserButton 
-                appearance={{
-                  elements: {
-                    avatarBox: "w-8 h-8"
-                  }
-                }}
-                afterSignOutUrl="/"
-              />
-            </div>
-          </div>
-
-          {/* Mobile Menu Button */}
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-foreground/10 bg-background/85 px-4 backdrop-blur-xl lg:hidden">
+        <Brand href="/dashboard" />
+        <div className="flex items-center gap-1">
+          <ThemeSwitch />
           <button
             type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 hover:bg-secondary rounded-lg"
+            onClick={() => setOpen((o) => !o)}
+            className="grid h-10 w-10 place-items-center rounded-full"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
           >
-            {mobileMenuOpen ? (
-              <X className="w-5 h-5" />
-            ) : (
-              <Menu className="w-5 h-5" />
-            )}
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
+      </header>
 
-        {/* Mobile Menu */}
-        {mobileMenuOpen && (
-          <div className="md:hidden pb-4 border-t border-border/50">
-            <div className="py-4 space-y-2">
-              {navItems.map((item) => {
-                const Icon = item.icon
-                const isActive = pathname === item.href
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    <Button
-                      variant={isActive ? 'secondary' : 'ghost'}
-                      size="sm"
-                      className={cn(
-                        'w-full justify-start gap-2',
-                        isActive && 'bg-secondary'
-                      )}
-                    >
-                      <Icon className="h-4 w-4" />
-                      {item.label}
-                    </Button>
-                  </Link>
-                )
-              })}
-              <div className="flex gap-2 pt-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                  className="w-9 px-0"
-                >
-                  <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-                  <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-                  <span className="sr-only">Toggle theme</span>
-                </Button>
-                <div className="flex items-center gap-2 flex-1">
-                  {user && (
-                    <span className="text-sm text-muted-foreground truncate">
-                      {user.firstName || user.emailAddresses[0]?.emailAddress}
-                    </span>
-                  )}
-                  <UserButton 
-                    appearance={{
-                      elements: {
-                        avatarBox: "w-8 h-8"
-                      }
-                    }}
-                    afterSignOutUrl="/"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-x-3 top-[4.5rem] z-40 space-y-4 rounded-3xl border border-foreground/10 bg-background p-3 shadow-xl lg:hidden"
+          >
+            <NavList layoutKey="mobile" onNavigate={() => setOpen(false)} />
+            <UserBlock />
+          </motion.div>
         )}
-      </div>
-    </nav>
+      </AnimatePresence>
+    </>
   )
 }

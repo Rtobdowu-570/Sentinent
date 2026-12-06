@@ -1,107 +1,116 @@
 'use client'
 
-import { memo } from 'react'
-import { Card, CardContent } from '@/components/ui/card'
-import { CheckCircle2, Circle, Loader2 } from 'lucide-react'
+import { memo, useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Check, Globe, Newspaper, PenLine } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export type ProgressStage = 'scraping' | 'analyzing' | 'generating' | 'complete'
 
+const STAGES = [
+  { id: 'scraping', label: 'Reading the website', icon: Globe, color: 'bg-hl-site' },
+  { id: 'analyzing', label: 'Checking news and LinkedIn', icon: Newspaper, color: 'bg-hl-news' },
+  { id: 'generating', label: 'Drafting the email', icon: PenLine, color: 'bg-hl-social' },
+] as const
+
+const LOG: Record<Exclude<ProgressStage, 'complete'>, string[]> = {
+  scraping: ['Fetching homepage', 'Reading about page', 'Extracting company details'],
+  analyzing: ['Searching the last 90 days of news', 'Looking up open roles', 'Ranking facts by recency'],
+  generating: ['Choosing the opening fact', 'Writing subject line', 'Writing body'],
+}
+
 interface ProgressIndicatorProps {
   currentStage: ProgressStage
+  url?: string
 }
 
-interface Stage {
-  id: ProgressStage
-  label: string
-  description: string
-}
+const ProgressIndicator = memo(function ProgressIndicator({ currentStage, url }: ProgressIndicatorProps) {
+  const currentIndex = currentStage === 'complete' ? STAGES.length : STAGES.findIndex((s) => s.id === currentStage)
+  const [elapsed, setElapsed] = useState(0)
+  const [logIndex, setLogIndex] = useState(0)
 
-const stages: Stage[] = [
-  {
-    id: 'scraping',
-    label: 'Scraping',
-    description: 'Scraping company website...'
-  },
-  {
-    id: 'analyzing',
-    label: 'Analyzing',
-    description: 'Analyzing recent news...'
-  },
-  {
-    id: 'generating',
-    label: 'Generating',
-    description: 'Generating personalized email...'
-  },
-  {
-    id: 'complete',
-    label: 'Complete',
-    description: 'Email generated successfully!'
-  }
-]
+  useEffect(() => {
+    const start = Date.now()
+    const id = setInterval(() => setElapsed((Date.now() - start) / 1000), 100)
+    return () => clearInterval(id)
+  }, [])
 
-const ProgressIndicator = memo(function ProgressIndicator({ currentStage }: ProgressIndicatorProps) {
-  const currentIndex = stages.findIndex(s => s.id === currentStage)
+  useEffect(() => {
+    setLogIndex(0)
+    if (currentStage === 'complete') return
+    const id = setInterval(() => setLogIndex((i) => Math.min(i + 1, 2)), 700)
+    return () => clearInterval(id)
+  }, [currentStage])
 
-  const getStageStatus = (index: number): 'complete' | 'current' | 'pending' => {
-    if (index < currentIndex) return 'complete'
-    if (index === currentIndex) return 'current'
-    return 'pending'
-  }
+  const line = currentStage !== 'complete' ? LOG[currentStage][logIndex] : 'Done'
+  let host = url
+  try {
+    if (url) host = new URL(url).hostname.replace(/^www\./, '')
+  } catch {}
 
   return (
-    <Card>
-      <CardContent className="pt-6">
-        <div className="space-y-4">
-          {stages.map((stage, index) => {
-            const status = getStageStatus(index)
-            const isLast = index === stages.length - 1
-
-            return (
-              <div key={stage.id}>
-                <div className="flex items-start gap-3">
-                  <div className="flex flex-col items-center">
-                    {status === 'complete' ? (
-                      <CheckCircle2 className="h-5 w-5 text-green-500" />
-                    ) : status === 'current' ? (
-                      <Loader2 className="h-5 w-5 text-primary animate-spin" />
-                    ) : (
-                      <Circle className="h-5 w-5 text-muted-foreground" />
-                    )}
-                    {!isLast && (
-                      <div 
-                        className={cn(
-                          "w-0.5 h-8 mt-2",
-                          status === 'complete' ? "bg-green-500" : "bg-muted"
-                        )}
-                      />
-                    )}
-                  </div>
-                  <div className="flex-1 pb-4">
-                    <p className={cn(
-                      "font-medium",
-                      status === 'current' && "text-primary",
-                      status === 'complete' && "text-green-500",
-                      status === 'pending' && "text-muted-foreground"
-                    )}>
-                      {stage.label}
-                    </p>
-                    <p className={cn(
-                      "text-sm",
-                      status === 'current' && "text-foreground",
-                      status === 'complete' && "text-muted-foreground",
-                      status === 'pending' && "text-muted-foreground"
-                    )}>
-                      {stage.description}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )
-          })}
+    <div
+      className="overflow-hidden rounded-3xl border border-white/10 bg-[hsl(222_55%_13%)] text-[hsl(220_25%_94%)]"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="flex items-center justify-between gap-4 border-b border-white/10 px-6 py-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="relative flex h-2.5 w-2.5 shrink-0">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-hl-news opacity-70" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-hl-news" />
+          </span>
+          <span className="truncate text-sm text-white/70">Researching {host}</span>
         </div>
-      </CardContent>
-    </Card>
+        <span className="font-display text-2xl font-semibold tabular-nums tracking-tight">{elapsed.toFixed(1)}s</span>
+      </div>
+
+      <ol className="grid gap-px bg-white/10 sm:grid-cols-3">
+        {STAGES.map((s, i) => {
+          const status = i < currentIndex ? 'done' : i === currentIndex ? 'active' : 'pending'
+          const Icon = s.icon
+          return (
+            <li key={s.id} className="relative bg-[hsl(222_55%_13%)] px-6 py-5">
+              <div className="flex items-center gap-3">
+                <span
+                  className={cn(
+                    'grid h-8 w-8 place-items-center rounded-full transition-colors duration-500',
+                    status === 'pending' ? 'bg-white/10 text-white/40' : `${s.color} text-hl-ink`
+                  )}
+                >
+                  {status === 'done' ? <Check className="h-4 w-4" strokeWidth={3} /> : <Icon className="h-4 w-4" />}
+                </span>
+                <span className={cn('text-sm transition-opacity', status === 'pending' ? 'opacity-40' : 'opacity-100')}>
+                  {s.label}
+                </span>
+              </div>
+              <div className="absolute inset-x-0 bottom-0 h-[3px] bg-white/5">
+                <motion.div
+                  className={cn('h-full', s.color)}
+                  initial={{ width: 0 }}
+                  animate={{ width: status === 'done' ? '100%' : status === 'active' ? '70%' : '0%' }}
+                  transition={{ duration: status === 'active' ? 2.4 : 0.4, ease: 'easeOut' }}
+                />
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+
+      <div className="h-12 overflow-hidden px-6 py-3.5 text-sm text-white/60">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.p
+            key={line}
+            initial={{ y: 14, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -14, opacity: 0 }}
+            transition={{ duration: 0.25 }}
+          >
+            {line}…
+          </motion.p>
+        </AnimatePresence>
+      </div>
+    </div>
   )
 })
 
